@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buğulu cam</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0a1226}
+body{font-family:'Palatino Linotype',Palatino,'Iowan Old Style',Georgia,serif;color:#2a2a33}
+#scene{position:fixed;inset:0;z-index:0;background:
+ radial-gradient(circle at 18% 72%,#ffd9a0 0 3px,transparent 4px),
+ radial-gradient(circle at 30% 80%,#ff9db0 0 2px,transparent 3px),
+ radial-gradient(circle at 74% 70%,#9fd0ff 0 3px,transparent 4px),
+ radial-gradient(circle at 86% 82%,#ffe1a8 0 2px,transparent 3px),
+ radial-gradient(circle at 55% 86%,#ffb48a 0 2px,transparent 3px),
+ radial-gradient(circle at 10% 90%,#9fd0ff 0 2px,transparent 3px),
+ linear-gradient(180deg,#0a1226 0%,#17264d 60%,#24336a 100%)}
+#fog{position:fixed;inset:0;width:100%;height:100%;z-index:2;touch-action:none;transition:opacity 1.6s ease;cursor:crosshair}
+#fog.ready{opacity:.18;pointer-events:none}
+
+.env{position:fixed;left:50%;top:50%;width:min(78vw,320px);aspect-ratio:3/2;transform:translate(-50%,-50%);z-index:1;transition:opacity 1s ease,transform .8s ease}
+.env>*{position:absolute}
+.env .body{inset:0;background:#d9d3c2;border-radius:8px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.env .paper{left:8%;right:8%;top:6%;height:82%;background:#fffdf6;border-radius:4px;z-index:1;transition:transform 1s ease .55s}
+.env .pocket{inset:0;background:#ebe6d6;border-radius:8px;z-index:2;clip-path:polygon(0 100%,0 20%,50% 64%,100% 20%,100% 100%)}
+.env .flap{left:0;right:0;top:0;height:100%;background:#e0dac8;z-index:3;clip-path:polygon(0 0,100% 0,50% 64%);transform-origin:50% 0;transition:transform .7s ease,z-index 0s .35s}
+.env .seal{left:50%;top:64%;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:#b83a4b;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;z-index:4;box-shadow:0 3px 8px rgba(0,0,0,.4);transition:opacity .3s}
+.env.open .flap{transform:rotateX(180deg);z-index:0}
+.env.open .seal{opacity:0}
+.env.open .paper{transform:translateY(-64%)}
+.env.ready{cursor:pointer;animation:bob 2.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,-54%)}}
+.env.ready:focus-visible{outline:3px solid #fff;outline-offset:8px}
+.env.gone{opacity:0;pointer-events:none;animation:none}
+
+#tip{position:fixed;left:0;right:0;top:calc(50% + 150px);text-align:center;color:#cfe0ff;font-size:1.05rem;z-index:3;opacity:0;transition:opacity 1s;pointer-events:none}
+#tip.on{opacity:1}
+
+#letter{position:fixed;left:50%;top:50%;width:min(90vw,34rem);max-height:86vh;overflow-y:auto;transform:translate(-50%,-46%) scale(.94);z-index:5;background:#fffdf6;border-radius:6px;padding:2rem 1.6rem 2.2rem;box-shadow:0 24px 60px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .9s ease,transform 1s ease;font-size:1.14rem;line-height:1.75;background-image:repeating-linear-gradient(transparent 0 1.99rem,rgba(120,140,190,.14) 1.99rem 2rem)}
+#letter.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+#letter p{margin-bottom:1.1rem;opacity:0;transform:translateY(8px)}
+#letter.show p{animation:line .9s ease forwards}
+@keyframes line{to{opacity:1;transform:none}}
+#letter .end{text-align:right;font-style:italic;color:#555}
+@media (prefers-reduced-motion:reduce){.env.ready{animation:none}#letter.show p{animation-duration:.01s;animation-delay:0s!important}.env .paper,.env .flap{transition-duration:.01s;transition-delay:0s}}
+@media (max-width:480px){#letter{font-size:1.04rem;padding:1.6rem 1.2rem 1.8rem}#tip{top:calc(50% + 130px)}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+
+<div class="env" id="env" tabindex="-1" role="button" aria-label="Mektubu aç">
+  <div class="body"></div>
+  <div class="paper"></div>
+  <div class="pocket"></div>
+  <div class="flap"></div>
+  <div class="seal">♥</div>
+</div>
+
+<canvas id="fog"></canvas>
+<div id="tip">Mektuba dokun</div>
+
+<article id="letter" aria-live="polite">
+<p>Merhaba,</p>
+<p>Bu mektubu yazmak kolay olmadı. Önce ne diyeceğimi, sonra bunu sana söylemeye hakkım olup olmadığını düşündüm.</p>
+<p>Seni üzdüğüm ve incittiğim için özür dilerim. Yaptıklarımın ve söylediklerimin sende bıraktığı etkiyi küçümsemek istemem. Bahane aramıyorum, sorumluluk bende.</p>
+<p>Aramızda yaşadıklarımız benim için kıymetliydi ve onları bu şekilde zedelediğim için gerçekten üzgünüm. Bundan ders çıkardım ve daha dikkatli, daha dürüst biri olmaya çalışıyorum.</p>
+<p></p>
+<p class="end">Kerim 😊 </p>
+</article>
+
+<script>
+const cv = document.getElementById('fog'), ctx = cv.getContext('2d', { willReadFrequently: true });
+const env = document.getElementById('env'), tip = document.getElementById('tip'), letter = document.getElementById('letter');
+let W, H, dpr, ready = false, drawing = false, lx = 0, ly = 0, lastCheck = 0;
+
+function makeFog() {
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.clearRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, 'rgba(198,212,230,.97)'); g.addColorStop(1, 'rgba(166,185,212,.97)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const glow = ['255,200,120', '255,140,160', '130,190,255', '255,225,170'];
+  for (let i = 0; i < 16; i++) {
+    const x = Math.random() * W, y = Math.random() * H, r = 50 + Math.random() * 110;
+    const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, `rgba(${glow[i % 4]},.38)`); rg.addColorStop(1, `rgba(${glow[i % 4]},0)`);
+    ctx.fillStyle = rg; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  for (let i = 0; i < 170; i++) {
+    const x = Math.random() * W, y = Math.random() * H, r = 1.2 + Math.random() * 3.2;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
+    ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(90,110,150,.25)'; ctx.lineWidth = .8; ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(40,60,100,.55)';
+  ctx.font = `${Math.max(20, Math.min(30, W / 16))}px Georgia, serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('Camı parmağınla sil', W / 2, H * 0.14);
+}
+function resize() {
+  dpr = window.devicePixelRatio || 1; W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (!ready) makeFog();
+}
+resize(); addEventListener('resize', resize);
+
+function wipe(x, y) {
+  const R = Math.max(30, Math.min(52, Math.min(W, H) / 9));
+  ctx.globalCompositeOperation = 'destination-out';
+  const dx = x - lx, dy = y - ly, dist = Math.hypot(dx, dy), steps = Math.max(1, Math.ceil(dist / (R / 3)));
+  for (let i = 1; i <= steps; i++) {
+    const px = lx + dx * i / steps, py = ly + dy * i / steps;
+    const g = ctx.createRadialGradient(px, py, R * .25, px, py, R);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(px - R, py - R, 2 * R, 2 * R);
+  }
+  lx = x; ly = y;
+}
+
+function clearedFraction() {
+  const r = env.getBoundingClientRect();
+  const x = Math.max(0, Math.floor(r.left * dpr)), y = Math.max(0, Math.floor(r.top * dpr));
+  const w = Math.min(cv.width - x, Math.floor(r.width * dpr)), h = Math.min(cv.height - y, Math.floor(r.height * dpr));
+  if (w <= 0 || h <= 0) return 0;
+  const d = ctx.getImageData(x, y, w, h).data;
+  let n = 0, c = 0;
+  for (let i = 3; i < d.length; i += 4 * 41) { n++; if (d[i] < 110) c++; }
+  return c / n;
+}
+function check() {
+  if (ready) return;
+  if (clearedFraction() > 0.5) {
+    ready = true; cv.classList.add('ready'); env.classList.add('ready');
+    env.tabIndex = 0; tip.classList.add('on');
+  }
+}
+
+cv.addEventListener('pointerdown', e => { drawing = true; lx = e.clientX; ly = e.clientY; cv.setPointerCapture(e.pointerId); wipe(lx, ly); });
+cv.addEventListener('pointermove', e => {
+  if (!drawing) return; wipe(e.clientX, e.clientY);
+  const now = performance.now(); if (now - lastCheck > 250) { lastCheck = now; check(); }
+});
+const stop = () => { drawing = false; check(); };
+cv.addEventListener('pointerup', stop); cv.addEventListener('pointercancel', stop);
+
+function openEnv() {
+  if (!ready || env.classList.contains('open')) return;
+  tip.classList.remove('on');
+  env.classList.add('open');
+  setTimeout(() => {
+    env.classList.add('gone');
+    letter.classList.add('show');
+    letter.querySelectorAll('p').forEach((p, i) => p.style.animationDelay = (0.5 + i * 1.1) + 's');
+  }, 1700);
+}
+env.addEventListener('click', openEnv);
+env.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEnv(); } });
+</script>
+</body>
+</html>
